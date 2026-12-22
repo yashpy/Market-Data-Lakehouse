@@ -18,8 +18,8 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List
 
-from src.partitioning import partition_key
-from src.transform import ValidationError, transform
+from .partitioning import partition_key
+from .transform import ValidationError, transform
 
 EVENT_TYPES = ["page_view", "click", "add_to_cart", "purchase", "search"]
 

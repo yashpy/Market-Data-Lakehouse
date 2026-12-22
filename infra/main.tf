@@ -33,7 +33,7 @@ resource "aws_s3_bucket" "lake" {
 resource "aws_lambda_function" "transformer" {
   function_name = "clickstream-transformer"
   runtime       = "python3.11"
-  handler       = "src.lambda_handler.handler"
+  handler       = "clickstream.lambda_handler.handler"
   filename      = var.lambda_zip
 
   environment {

@@ -3,9 +3,9 @@ from datetime import datetime, timezone
 
 import pytest
 
-from src.lambda_handler import handler
-from src.partitioning import group_by_partition, partition_key
-from src.transform import ValidationError, transform
+from clickstream.lambda_handler import handler
+from clickstream.partitioning import group_by_partition, partition_key
+from clickstream.transform import ValidationError, transform
 
 
 def _raw(**over):
@@ -60,7 +60,7 @@ def test_group_by_partition_batches():
 
 def test_handler_routes_bad_messages_to_dlq(monkeypatch):
     # Avoid any real S3 write.
-    monkeypatch.setattr("src.lambda_handler._write_batches", lambda batches: None)
+    monkeypatch.setattr("clickstream.lambda_handler._write_batches", lambda batches: None)
     event = {
         "Records": [
             {"messageId": "ok", "body": json.dumps(_raw())},
