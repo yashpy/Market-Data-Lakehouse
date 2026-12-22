@@ -19,6 +19,7 @@ with ranked as (
         event_time,
         price,
         ingest_seq,
+        arrived_at,
         row_number() over (
             partition by symbol, event_time
             order by ingest_seq desc
@@ -26,11 +27,12 @@ with ranked as (
     from {{ ref('stg_ticks') }}
 
     {% if is_incremental() %}
-      -- Only reprocess the recently-arrived slice (watermark on arrival time).
-      where arrived_at > (select coalesce(max(arrived_at), '1900-01-01') from {{ this }})
+      -- Only reprocess the recently-arrived slice (watermark on source arrival time).
+      -- >= so rows sharing the watermark timestamp are not skipped; MERGE makes it safe.
+      where arrived_at >= (select coalesce(max(arrived_at), '1900-01-01') from {{ this }})
     {% endif %}
 )
 
-select symbol, event_time, price, ingest_seq, current_timestamp as arrived_at
+select symbol, event_time, price, ingest_seq, arrived_at
 from ranked
 where rn = 1

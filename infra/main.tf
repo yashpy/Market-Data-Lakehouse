@@ -24,6 +24,9 @@ resource "aws_sns_topic_subscription" "fanout" {
   topic_arn = aws_sns_topic.clickstream.arn
   protocol  = "sqs"
   endpoint  = aws_sqs_queue.ingest.arn
+
+  # Deliver the event itself, not the SNS envelope, so the Lambda can validate it directly.
+  raw_message_delivery = true
 }
 
 resource "aws_s3_bucket" "lake" {

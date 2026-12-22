@@ -39,6 +39,18 @@ def test_transform_rejects_unknown_type():
         transform(_raw(event_type="corrupt!!"))
 
 
+@pytest.mark.parametrize(
+    "bad", [{"timestamp": "garbage"}, {"timestamp": 1e20}, {"timestamp": [1]}, {"properties": "x"}]
+)
+def test_transform_rejects_malformed_values(bad):
+    with pytest.raises(ValidationError):
+        transform(_raw(**bad))
+
+
+def test_transform_accepts_null_properties():
+    assert transform(_raw(properties=None)).properties == {}
+
+
 def test_transform_parses_epoch_and_iso():
     assert transform(_raw(timestamp=1746106200)).ts.tzinfo is timezone.utc
     assert transform(_raw(timestamp="2026-05-01T13:30:00Z")).ts.year == 2026
@@ -65,9 +77,10 @@ def test_handler_routes_bad_messages_to_dlq(monkeypatch):
         "Records": [
             {"messageId": "ok", "body": json.dumps(_raw())},
             {"messageId": "bad-json", "body": "{not json"},
+            {"messageId": "bad-time", "body": json.dumps(_raw(timestamp="garbage"))},
             {"messageId": "bad-schema", "body": json.dumps(_raw(event_type="corrupt!!"))},
         ]
     }
     resp = handler(event)
     failed = {f["itemIdentifier"] for f in resp["batchItemFailures"]}
-    assert failed == {"bad-json", "bad-schema"}  # the good one is NOT a failure
+    assert failed == {"bad-json", "bad-schema", "bad-time"}  # the good one is NOT a failure

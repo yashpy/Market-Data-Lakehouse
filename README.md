@@ -69,6 +69,8 @@ python -m clickstream.simulator --events 50000 --spike 10 --workers 8
 pytest
 ```
 
+To run the dbt models against your own warehouse profile: `cd dbt && dbt deps && dbt build`.
+
 Example output of the full pipeline:
 
 ```

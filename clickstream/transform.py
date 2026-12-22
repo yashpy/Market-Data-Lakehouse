@@ -41,10 +41,13 @@ class CleanEvent:
 
 
 def _parse_ts(raw: Any) -> datetime:
-    if isinstance(raw, (int, float)):
-        return datetime.fromtimestamp(raw, tz=timezone.utc)
-    if isinstance(raw, str):
-        return datetime.fromisoformat(raw.replace("Z", "+00:00")).astimezone(timezone.utc)
+    try:
+        if isinstance(raw, (int, float)):
+            return datetime.fromtimestamp(raw, tz=timezone.utc)
+        if isinstance(raw, str):
+            return datetime.fromisoformat(raw.replace("Z", "+00:00")).astimezone(timezone.utc)
+    except (ValueError, OverflowError, OSError) as exc:
+        raise ValidationError(f"unparseable timestamp: {raw!r}") from exc
     raise ValidationError(f"unparseable timestamp: {raw!r}")
 
 
@@ -67,11 +70,15 @@ def transform(raw: Dict[str, Any]) -> CleanEvent:
 
     ts = _parse_ts(raw["timestamp"])
 
+    properties = raw.get("properties") or {}
+    if not isinstance(properties, dict):
+        raise ValidationError("properties is not an object")
+
     return CleanEvent(
         event_id=str(raw["event_id"]),
         event_type=event_type,
         user_id=str(raw["user_id"]),
         ts=ts,
         url=str(raw.get("url", "")),
-        properties={k: v for k, v in raw.get("properties", {}).items()},
+        properties=dict(properties),
     )
