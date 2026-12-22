@@ -8,5 +8,6 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/api ./cmd/i
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/ /app/
 COPY --from=build --chown=nonroot:nonroot /landing /landing
-USER nonroot
+# Numeric so Kubernetes can verify runAsNonRoot.
+USER 65532:65532
 ENTRYPOINT ["/app/api"]
