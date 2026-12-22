@@ -8,6 +8,7 @@ whole batch.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from typing import Any, Dict, List
@@ -22,6 +23,9 @@ S3_PREFIX = os.environ.get("LAKE_PREFIX", "clickstream")
 def _write_batches(batches: Dict[str, List[CleanEvent]]) -> None:
     """Write each partition's records to S3 as newline-delimited JSON.
 
+    The object name is a hash of the batch content: different batches for the same hour
+    never overwrite each other, and a retry of the same batch rewrites the same object.
+
     boto3 is imported lazily so the module imports cleanly in test/simulation
     environments that have no AWS SDK or credentials.
     """
@@ -30,7 +34,7 @@ def _write_batches(batches: Dict[str, List[CleanEvent]]) -> None:
     s3 = boto3.client("s3")
     for prefix, events in batches.items():
         body = "\n".join(json.dumps(e.to_record()) for e in events).encode("utf-8")
-        key = f"{prefix}/part-{abs(hash(prefix)) % 10_000:04d}.jsonl"
+        key = f"{prefix}/part-{hashlib.sha256(body).hexdigest()[:32]}.jsonl"
         s3.put_object(Bucket=S3_BUCKET, Key=key, Body=body)
 
 

@@ -7,6 +7,10 @@ dist/
 .venv/
 venv/
 *.duckdb
+.lake/
+*.zip
+.terraform/
+*.tfstate*
 dbt/target/
 dbt/dbt_packages/
 dbt/logs/

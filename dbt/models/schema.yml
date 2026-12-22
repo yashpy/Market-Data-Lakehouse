@@ -9,6 +9,11 @@ sources:
         freshness:
           warn_after: { count: 5, period: minute }
           error_after: { count: 15, period: minute }
+      - name: raw_clickstream
+        loaded_at_field: arrived_at
+        freshness:
+          warn_after: { count: 5, period: minute }
+          error_after: { count: 15, period: minute }
 
 models:
   - name: stg_ticks
@@ -29,3 +34,23 @@ models:
     columns:
       - name: price
         tests: [not_null]
+
+  - name: stg_clickstream
+    columns:
+      - name: event_id
+        tests: [not_null]
+      - name: event_time
+        tests: [not_null]
+      - name: ingest_seq
+        tests: [not_null]
+
+  - name: fct_clickstream_events
+    description: One row per clickstream event_id; SQS redeliveries collapse here.
+    columns:
+      - name: event_id
+        tests: [not_null, unique]
+      - name: event_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: [page_view, click, add_to_cart, purchase, search]
