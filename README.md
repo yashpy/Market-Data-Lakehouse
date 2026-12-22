@@ -137,6 +137,19 @@ OK
 The quarantined events are malformed records the generator injects on purpose. Clickstream
 counts vary slightly between runs because its generator is not seeded.
 
+## My contribution
+
+I designed and built both pipelines:
+
+- **The correctness model:** a monotonic `ingest_seq` on every record and an idempotent MERGE
+  on the business key, so redelivered and late events converge to the correct row.
+- **The dbt incremental models** with freshness, uniqueness and not-null checks.
+- **The fan-out + DLQ topology** (SNS → SQS → Lambda → S3) that removes the single-consumer
+  bottleneck.
+- **The clickstream validation core and S3 partitioning scheme**, with matching Athena
+  partition projection.
+- **Local runners** that execute the same logic on a laptop.
+
 ## License
 
 MIT
