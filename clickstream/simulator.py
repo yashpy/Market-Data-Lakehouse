@@ -18,10 +18,23 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List
 
+from lakehouse.symbols import SECTORS
+
 from .partitioning import partition_key
 from .transform import ValidationError, transform
 
 EVENT_TYPES = ["page_view", "click", "add_to_cart", "purchase", "search"]
+
+
+def home_sector(user_id: str) -> str:
+    """The sector a simulated user mostly browses: planted signal for recommendations."""
+    names = sorted(SECTORS)
+    return names[int(user_id.split("-")[1]) % len(names)]
+
+
+def _pick_symbol(user_id: str) -> str:
+    sector = home_sector(user_id) if random.random() < 0.8 else random.choice(sorted(SECTORS))
+    return random.choice(SECTORS[sector])
 
 
 def generate_events(n: int, spike: int, malformed_rate: float = 0.00026) -> List[Dict[str, Any]]:
@@ -41,14 +54,15 @@ def generate_events(n: int, spike: int, malformed_rate: float = 0.00026) -> List
             events.append({"event_id": f"evt-{i}", "event_type": "corrupt!!", "timestamp": ts.isoformat()})
             continue
 
+        user_id = f"u-{random.randint(1, 5000)}"
         events.append(
             {
                 "event_id": f"evt-{i}",
                 "event_type": random.choice(EVENT_TYPES),
-                "user_id": f"u-{random.randint(1, 5000)}",
+                "user_id": user_id,
                 "timestamp": ts.timestamp(),
                 "url": random.choice(["/", "/product", "/cart", "/search", "/checkout"]),
-                "properties": {"ab_bucket": random.choice(["A", "B"])},
+                "properties": {"ab_bucket": random.choice(["A", "B"]), "symbol": _pick_symbol(user_id)},
             }
         )
     return events

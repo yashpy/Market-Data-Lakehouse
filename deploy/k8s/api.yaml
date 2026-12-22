@@ -1,0 +1,65 @@
+# Stateless API: scales on CPU between 2 and 10 pods.
+# Needs a Secret named market-data-api with keys jwt-secret and redis-url.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: market-data-api
+  labels: { app: market-data-api }
+spec:
+  # replicas is left out on purpose: the HorizontalPodAutoscaler owns it.
+  selector:
+    matchLabels: { app: market-data-api }
+  template:
+    metadata:
+      labels: { app: market-data-api }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: market-data-services:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: market-data-api, key: jwt-secret } }
+            - name: REDIS_URL
+              valueFrom: { secretKeyRef: { name: market-data-api, key: redis-url } }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: market-data-api
+spec:
+  selector: { app: market-data-api }
+  ports: [{ port: 80, targetPort: http }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: market-data-api
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: market-data-api }
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleDown: { stabilizationWindowSeconds: 120 }
